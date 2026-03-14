@@ -382,13 +382,7 @@ final class StatusBarController: NSObject {
             } else {
                 lastStatus = "Running (within limits)"
                 updateMenuItems(processes: processes, totalMemory: totalMemory)
-                
-                let maxMem = processes.max(by: { $0.memoryBytes < $1.memoryBytes })?.memoryBytes ?? 0
-                if maxMem > (kMemoryThresholdBytes * 3 / 4) {
-                    updateIcon(state: .warning)
-                } else {
-                    updateIcon(state: .active)
-                }
+                updateIcon(state: .active)
             }
         }
     }
@@ -397,8 +391,7 @@ final class StatusBarController: NSObject {
     
     private enum IconState {
         case inactive   // Process not found
-        case active     // Process running, memory OK
-        case warning    // Process running, memory >75%
+        case active     // Process running
         case killed     // Just killed
     }
     
@@ -416,11 +409,7 @@ final class StatusBarController: NSObject {
             button.image?.isTemplate = false
             button.contentTintColor = .systemGreen
             
-        case .warning:
-            button.image = createMenuBarIcon()
-            button.image?.isTemplate = false
-            button.contentTintColor = .systemOrange
-            
+
         case .killed:
             button.image = createMenuBarIcon()
             button.image?.isTemplate = false
@@ -440,12 +429,7 @@ final class StatusBarController: NSObject {
         if processes.isEmpty {
             statusMenuItem.title = "● Process: Not Running"
         } else {
-            let maxMem = processes.max(by: { $0.memoryBytes < $1.memoryBytes })?.memoryBytes ?? 0
-            if maxMem > (kMemoryThresholdBytes * 3 / 4) {
-                statusMenuItem.title = "● Process: Active ⚠️ High Memory"
-            } else {
-                statusMenuItem.title = "● Process: Active ✓"
-            }
+            statusMenuItem.title = "● Process: Active ✓"
         }
         
         if processes.isEmpty {

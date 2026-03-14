@@ -23,9 +23,8 @@ This watchdog monitors the process every 2 seconds and kills it when it crosses 
 
 - **Menu bar icon** with color-coded status:
   - ⚪ Gray — process not running
-  - 🟢 Green — process running, memory within limits
-  - 🟡 Orange — process memory above 75% of threshold
-  - 🔴 Red — process just killed
+  - 🟢 Green — process running, being monitored
+  - 🔴 Red — process just killed (3s flash)
 - **Live stats** in the dropdown menu (PID, memory usage vs threshold)
 - **Session statistics** — kill counter with timestamp of last kill
 - **Manual "Kill Now"** button (⌘K) when the process is active
