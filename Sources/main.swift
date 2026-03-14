@@ -6,7 +6,7 @@ import ServiceManagement
 private let kTargetProcessName = "SceneKitQLThumbnailExtension"
 private let kTargetProcessPath = "/System/Library/Frameworks/SceneKit.framework/PlugIns/SceneKitQLThumbnailExtension.appex/Contents/MacOS/SceneKitQLThumbnailExtension"
 private let kMemoryThresholdBytes: UInt64 = 1_073_741_824  // 1 GB
-private let kPollingIntervalSeconds: TimeInterval = 5.0
+private let kPollingIntervalSeconds: TimeInterval = 2.0
 private let kLaunchAgentLabel = "com.watchdog.scenekit"
 
 // ─── ProcessInfo Model ───────────────────────────────────────────────────────
@@ -101,9 +101,23 @@ final class LaunchAgentManager {
         return home.appendingPathComponent("Library/LaunchAgents/\(kLaunchAgentLabel).plist")
     }
     
-    /// The path to the currently running executable
+    /// The path to the currently running executable.
+    /// If running from a .app bundle, returns the executable inside the bundle.
     private var executablePath: String {
-        ProcessInfo.processInfo.arguments[0]
+        let rawPath = ProcessInfo.processInfo.arguments[0]
+        // Resolve symlinks to get the canonical path
+        return (rawPath as NSString).resolvingSymlinksInPath
+    }
+    
+    /// The .app bundle path if running from one, nil otherwise
+    private var appBundlePath: String? {
+        let path = executablePath
+        // Pattern: /path/to/App.app/Contents/MacOS/Binary
+        if let range = path.range(of: ".app/Contents/MacOS/") {
+            return String(path[path.startIndex..<range.upperBound])
+                .replacingOccurrences(of: "/Contents/MacOS/", with: "")
+        }
+        return nil
     }
     
     /// Check if the launch agent is currently installed
@@ -113,11 +127,19 @@ final class LaunchAgentManager {
     
     /// Install the launch agent plist and load it
     func install() -> Bool {
+        // If running from .app bundle, use `open` to launch; otherwise use direct executable
+        let programArgs: [String]
+        if let bundlePath = appBundlePath {
+            programArgs = ["/usr/bin/open", "-a", bundlePath]
+        } else {
+            programArgs = [executablePath]
+        }
+        
         let plist: [String: Any] = [
             "Label": kLaunchAgentLabel,
-            "ProgramArguments": [executablePath],
+            "ProgramArguments": programArgs,
             "RunAtLoad": true,
-            "KeepAlive": true,
+            "KeepAlive": ["SuccessfulExit": false],  // Restart only on crash, not on clean quit
             "StandardOutPath": "/tmp/scenekit-watchdog.log",
             "StandardErrorPath": "/tmp/scenekit-watchdog.err"
         ]
