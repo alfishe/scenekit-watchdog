@@ -2,6 +2,10 @@
 
 A lightweight macOS menu bar utility that monitors the `SceneKitQLThumbnailExtension` process and automatically kills it when memory usage exceeds **1 GB**.
 
+<p align="center">
+  <img src="doc/menu-screenshot.png" alt="SceneKit Watchdog menu" width="280">
+</p>
+
 ## The Problem
 
 The process at:
@@ -13,7 +17,7 @@ The process at:
 
 is a known, aggressive memory leaker. It's triggered by Finder's QuickLook thumbnail generation for `.scn`, `.usdz`, `.dae`, and other 3D files. There is no official way to disable or throttle it — Apple provides no preference, `qlmanage` reset doesn't help, and disabling SIP to remove it is not practical.
 
-This watchdog monitors the process every 5 seconds and kills it when it crosses the 1 GB threshold.
+This watchdog monitors the process every 2 seconds and kills it when it crosses the 1 GB threshold.
 
 ## Features
 
@@ -22,9 +26,10 @@ This watchdog monitors the process every 5 seconds and kills it when it crosses 
   - 🟢 Green — process running, memory within limits
   - 🟡 Orange — process memory above 75% of threshold
   - 🔴 Red — process just killed
-- **Live stats** in the dropdown menu (process count, PIDs, memory usage)
-- **Kill counter** with timestamp of last kill
+- **Live stats** in the dropdown menu (PID, memory usage vs threshold)
+- **Session statistics** — kill counter with timestamp of last kill
 - **Manual "Kill Now"** button (⌘K) when the process is active
+- **Launch at Login** — one-click toggle to auto-start via LaunchAgent
 - **No dock icon** — runs entirely in the menu bar
 - **Refreshes on menu open** — always shows current data
 
@@ -42,37 +47,25 @@ swift build -c release
 
 # Run directly
 .build/release/SceneKitWatchdog
-
-# Or copy to a permanent location
-cp .build/release/SceneKitWatchdog /usr/local/bin/
 ```
 
-## Install as Login Item (Auto-Start)
-
-### Option A: LaunchAgent (recommended)
+## Install as App
 
 ```bash
-# Copy the plist
-cp com.watchdog.scenekit.plist ~/Library/LaunchAgents/
+# Build the .app bundle
+swift build -c release
 
-# Make sure the binary is at the path referenced in the plist
-# Default: /usr/local/bin/SceneKitWatchdog
-cp .build/release/SceneKitWatchdog /usr/local/bin/
+APP="/Applications/Development/SceneKit Watchdog.app"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp .build/release/SceneKitWatchdog "$APP/Contents/MacOS/"
+cp Resources/Info.plist "$APP/Contents/"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 
-# Load it
-launchctl load ~/Library/LaunchAgents/com.watchdog.scenekit.plist
+# Launch
+open -a "$APP"
 ```
 
-To unload:
-```bash
-launchctl unload ~/Library/LaunchAgents/com.watchdog.scenekit.plist
-```
-
-### Option B: System Settings
-
-1. Build the release binary
-2. Open **System Settings → General → Login Items**
-3. Add the `SceneKitWatchdog` binary
+Then click the shield icon in the menu bar → **Launch at Login** to auto-start on boot.
 
 ## Configuration
 
@@ -81,7 +74,7 @@ Constants are defined at the top of `Sources/main.swift`:
 | Constant | Default | Description |
 |---|---|---|
 | `kMemoryThresholdBytes` | `1_073_741_824` (1 GB) | Memory limit before kill |
-| `kPollingIntervalSeconds` | `5.0` | Check interval in seconds |
+| `kPollingIntervalSeconds` | `2.0` | Check interval in seconds |
 | `kTargetProcessPath` | (full path) | Exact path to the monitored binary |
 
 ## Requirements
